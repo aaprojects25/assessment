@@ -1,0 +1,19 @@
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB
+    uid: grafana-influxdb
+    type: influxdb
+    access: proxy
+    isDefault: true
+    url: http://${INFLUX_HOSTNAME}:8086
+    jsonData:
+      version: Flux
+      organization: ${INFLUX_ORG}
+      defaultBucket: default
+      tlsSkipVerify: true
+    secureJsonData:
+      token: ${INFLUX_TOKEN}
+
+
+      #InfluxDB 2.x for Flux (https://grafana.com/docs/grafana/latest/datasources/influxdb/configure-influxdb-data-source/-)

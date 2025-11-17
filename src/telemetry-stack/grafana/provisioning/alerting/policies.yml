@@ -1,0 +1,12 @@
+apiVersion: 1
+policies:
+  - orgId: 1
+	receiver: grafana-default
+	routes:
+  	- receiver: slack-alerts
+    	object_matchers:
+        	- ['severity', '=', 'critical']
+          - ['environment', '=', ${ENV}]
+
+
+#pulled from https://grafana.com/blog/2023/09/11/how-to-provision-a-notification-policy-in-grafana-alerting-and-keep-it-editable-in-the-ui/#creating-a-configuration-file-in-yaml

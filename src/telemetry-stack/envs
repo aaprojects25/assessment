@@ -1,0 +1,24 @@
+
+
+# InfluxDB setup credentials and configs to be uploaded to S3
+
+SERVICE_NAME=py-telemtry
+
+INFLUX_USERNAME=admin
+INFLUX_PASSWORD=admin123!
+
+INFLUX_ORG=nflx
+INFLUX_BUCKET=default
+
+INFLUX_TOKEN=secret-token
+
+INFLUX_HOSTNAME=influxdb2
+
+GRAFANA_ADMIN_USER=admin
+GRAFANA_ADMIN_PASSWORD=admin123!
+
+DESTINATION_FQDN='test.me.netflix.com' 
+
+AWS_REGION='us-west-2'
+
+AWS_ACCOUNT='12345678910'

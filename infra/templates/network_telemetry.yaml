@@ -1,0 +1,45 @@
+AWSTemplateFormatVersion: 2010-09-09
+Transform: AWS::LanguageExtensions
+Description: Cfn template to build network telemetry app for netflix interview
+
+Parameters:
+  Region: 
+    Type: String
+    Description: Region service is deployed to
+  S3Bucket: 
+    Type: String
+    Description: S3 Bucket name docker-compose.yml & env file lives
+
+Resources:
+  ALB:
+    Type: AWS::ApplicationLoadBalancingV2::LoadBalancer
+  #(etc...)
+  ASG:
+    Type: AWS::Autoscaling::AutoScalingGroup
+  #(etc...)
+
+  #Pretend its all defined :D
+  
+s    Type: AWS::EC2::LaunchTemplate
+    Userdata:
+      Fn::Base64: !Sub |
+      #!/bin/bash
+
+      yum update -y
+      amazon-linux-extras install docker -y
+      systemctl enable docker
+      sysytemctl start docker
+
+      yum install -y docker-compose-plugin
+      docker-compose version
+
+      mkdir ~/network-telemetry
+      cd ~/network-telemetry
+      s3 cp "S3://${S3Bucket}/docker-compose.yml" .
+      s3 cp "S3://${S3Bucket}/envs" ./.env
+
+      chmod 600 docker-compose.yml
+      chmod 600 .env
+
+      docker compose pull && docker compose up -d
+

@@ -1,0 +1,17 @@
+### Docker compose up && curl for container healthcheck
+version: 0.2
+
+phases:
+  pre-build:
+    commands:
+      - echo "Starting integration tests...."
+      - docker compose -f ./src/telemetry-stack/docker-compose.yml up -d
+      - sleep 60
+  build:
+    commands:
+      - echo "Checking influx health..."
+      - curl -f http://localhost:8086/health
+      - echo "Checking grafana health..."
+      - curl -f http://localhost:3000/login
+
+    ## Add healthcheck script for py-telemetry if i have time

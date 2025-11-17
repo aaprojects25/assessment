@@ -1,0 +1,79 @@
+services:
+  influxdb2:
+    image: influxdb:2
+    container_name: influxdb2
+    hostname: ${INFLUX_HOSTNAME}
+    ports:
+    - "8086:8086"                                        
+    volumes:
+    - type: bind
+    source: ./influxdb2_data  
+    target: /var/lib/influxdb2
+    - type: bind
+    source: ./influxdb2_config   
+    target: /etc/influxdb2       
+    - type: bind
+    source: ./scripts   
+    target: /etc/influxdb2/scripts     
+    environment:
+    - DOCKER_INFLUXDB_INIT_MODE=setup
+    - DOCKER_INFLUXDB_INIT_USERNAME=${INFLUX_USERNAME}
+    - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUX_PASSWORD}
+    - DOCKER_INFLUXDB_INIT_ORG=${INFLUX_ORG}
+    - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUX_BUCKET}                  #where timeseries data is stored
+    - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUX_TOKEN}              #sets admin API token
+    - INFLUX_HOST=https://${INFLUX_HOSTNAME}:8086
+    command: >
+      bash -lc 
+      chmod +x /etc/influxdb2/scripts/store_token.sh &&
+      /etc/influxdb2/script/store_token.sh && 
+      exec /entrypoint.sh influxd
+    healthcheck:  
+      test: ["CMD", "curl", "-f", "http://localhost:8086/health"]   #-f fail silently on http errors, makes curl exit with a non-zero code if the response code is 400 & above
+      interval: 10s                                                 #check frequently so issue show up fast, up slightly for prod to reduce overhead
+      timeout: 3s                                                   #localhost should respond quickly
+      retries: 3                                                    #10s btw tests, 3 retries, 3 sec timeout ~30-40secs to comeback unhealthy, up for prod
+      start_period: 60s                                             #gives time for first time initializations
+
+  grafana:
+    image: grafana/grafana
+    container_name: grafana
+    ports:
+    - "3000:3000"
+    depends_on:
+      influxdb2:
+        condition: service_healthy
+    environment:
+      - GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      - GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      - INFLUX_BUCKET=${INFLUX_BUCKET}
+    volumes:
+      - type: bind
+      source: ./grafana/grafana_data
+      target: /var/lib/grafana
+      - type: bind
+      source: ./grafana/provisioning
+      target: /etc/grafana/provisioning                             #mounted provisioning for grafana start up provisioning configurations, scans etc for config templates
+      
+  py-telemetry:
+    image: ${AWS_ACCOUNT}.dkr.ecr.${AWS_REGION}.amazonaws.com/py-telemetry:latest
+    container_name: py-telemetry
+    depends_on:
+      influxdb2:
+        condition: service_healthy
+    volumes:
+      - type: bind
+      source: ./influxdb2_config   
+      target: /etc/influxdb2   
+    environment:
+     - INFLUX_URL=https://${INFLUX_HOSTNAME}:8086
+     - INFLUX_ORG=${INFLUX_ORG}
+     - INFLUX_BUCKET=${INFLUX_BUCKET}
+     - INFLUX_TOKEN_FILE="./etc/influxdb2/influx-config/influx-configs.json" 
+     - DESTINATION=${DESTINATION_FQDN} 
+    cap_add: 
+      - NET_RAW                                                   #Allows permission to run network utils
+    restart: unless-stopped
+
+
+

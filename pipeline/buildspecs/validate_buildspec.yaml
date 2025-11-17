@@ -1,0 +1,21 @@
+#Unit testing
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.11
+    on-failure: ABORT
+    commands:
+     - echo "Installing dependencies..."
+     - pip3 install --upgrade pip
+     - pip3 install -r src/telemetry-stack/services/py-telemetry/requirements.txt
+     - pip3 install pytest
+  pre-build:
+    commands:
+       - echo "Changing directories to test..."
+       - cd ./src/telemetry-stack/services/py-telemetry/
+  build:
+    commands:
+      - echo "Running pytest..."
+      - pytest
+      #Optional: Add linting via Pylint 

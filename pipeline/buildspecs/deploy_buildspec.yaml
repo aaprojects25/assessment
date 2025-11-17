@@ -1,0 +1,47 @@
+version: 0.2
+env:
+  variables:
+    ACCOUNT: "123456678910"
+    REGION: "us-west-2"
+    ENV: 'env' 
+    BUCKET_NAME: 'network-telemetry-app-s3'
+phases:
+ pre-build:
+    commands:
+      - export ACCOUNT
+      - export REGION
+      - export ENV
+  build:
+    commands:
+      - echo "Assume role into \network telemtry account"
+      - echo "STS assuming role to network-telemetry-account....."
+      - source ./pipeline/scripts/assume_role.sh && assume_role
+
+      - echo "Deploying CFN stack network telemtry target account....."
+      - aws cloudformation deploy \
+          --region "$REGION" \
+          --template-file "./infra/templates/network_telemetry.yaml" \
+          --stack-name "network-temelemtry-app-stack" \
+          --capabilities CAPABILITY_NAMED_IAM \
+          --parameter-overrides \
+              InstanceType="$INSTANCE_TYPE" \
+              AmiId="$AMI_ID" \
+              S3Bucket=$BUCKET_NAME
+      #An aws cfn describe-stacks would fit good here to check its been deployed successfully
+      
+      #Assuming stack complete successfully, get ASG name from stacks outputs
+      - echo "Getting ASG name from stack outputs..."
+      - ASG_NAME=$(aws cloudformation describe-stacks \
+          --region "REGION" \
+          --stack-name "network-temelemtry-app-stack" \
+          --query "Stacks[0].Outputs[?OutputKey=='AsgName'].OutputValue" \
+          --output text)
+
+      - echo "Starting ASG instance refresh with ASG name...."
+      - aws autoscaling start-instance-refresh \
+        --region "$REGION" \
+        --auto-scaling-group-name "$ASG_NAME" \
+        --MinHealthyPercentage=100 \
+        --strategy Rolling 
+      #Add polling for status here using result --query & aws autoscaling describe-instance-refreshes to ensure successful instance refresh
+      - echo "Instance refresh successful!!"

@@ -1,0 +1,26 @@
+##Pretend its all here :D
+Type: AWS::CodePipeline::Pipeline
+Properties:
+  ArtifactStore: 
+    ArtifactStore
+  ArtifactStores: 
+    - ArtifactStoreMap
+  DisableInboundStageTransitions: 
+    - StageTransition
+  ExecutionMode: String
+  Name: network_telemetry_pipeline
+  PipelineType: String
+  RestartExecutionOnUpdate: Boolean
+  RoleArn: String
+  Stages: 
+    - Source
+    - Validate
+    - Build
+    - Integration Testing
+    - Deploy (Dev, QA, Prod)
+  Tags: 
+    - Tag
+  Triggers: 
+    - PipelineTriggerDeclaration
+  Variables: 
+    - VariableDeclaration

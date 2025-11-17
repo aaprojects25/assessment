@@ -1,0 +1,41 @@
+version: 0.2
+env:
+  secrets-manager:
+    PASSWORD: PyTelemetryEcr:password #Stored in Admin account
+  variables:
+    ACCOUNT: '123456678910'
+    REGION: 'us-west-2'
+    REPOSITORY_NAME: 'py-telemetry'
+    TAG: 'latest'
+    ENV: 'env' 
+    BUCKET_NAME: 'network-telemetry-app-s3'
+phases:
+  install:
+    runtime-versions:
+      python: 3.11
+    on-failure: ABORT
+    commands:
+     - echo "Changing script directory perms..."
+     - find ./pipeline/scripts/ -type f -name "*.sh" -exec chmod +x {} \;
+  pre-build:
+    commands:
+      - export DOCKER_REGISTRY="${ACCOUNT}.dkr.ecr.${REGION}.amazon.aws.com"
+      - export ACCOUNT
+      - export REGION
+      - export REPOSITORY_NAME
+      - export TAG
+      - export ENV
+      - export BUCKET_NAME
+
+  build:
+    commands:
+      - echo "STS assuming role to network-telemetry-account....."
+      - source ./pipeline/scripts/assume_role.sh && assume_role
+      - echo "Building & pushing py-telemtry image to ecr..."
+      - source ./pipeline/scripts/docker.sh && docker_build
+      - echo "Pushing docker compose & envs to S3..."
+      - s3 cp ./src/telemetry-stack/docker-compose.yml "s3://${BUCKET_NAME}/" 
+      - s3 cp ./src/telemetry-stack/envs "s3://${BUCKET_NAME}/"
+
+
+  

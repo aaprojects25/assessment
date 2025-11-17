@@ -1,0 +1,14 @@
+apiVersion: 1
+#tells grafana where to find dashboard template files
+providers:
+  - name: "Network Telemetry Dashboard"
+    ordId: 1
+    folder: "network"
+    type: file
+    disableDeletion: false
+    editable: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/network/
+      foldersFromFilesStructures: true 
